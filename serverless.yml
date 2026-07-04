@@ -1,0 +1,114 @@
+service: journeycircle-api
+
+frameworkVersion: '3'
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: ap-south-1
+  memorySize: ${env:LAMBDA_MEMORY_SIZE, 512}
+  timeout: ${env:LAMBDA_TIMEOUT, 30}
+  environment:
+    NODE_ENV: production
+
+functions:
+  api:
+    handler: dist/serverless/handlers/api.handler.handler
+    events:
+      - httpApi: '*'
+
+  emailWorker:
+    handler: dist/serverless/handlers/email.worker.handler
+    timeout: 60
+    reservedConcurrency: 10
+    events:
+      - sqs:
+          arn: !GetAtt EmailQueue.Arn
+          batchSize: 10
+
+  notificationWorker:
+    handler: dist/serverless/handlers/notification.worker.handler
+    timeout: 60
+    reservedConcurrency: 20
+    events:
+      - sqs:
+          arn: !GetAtt NotificationQueue.Arn
+          batchSize: 10
+
+  analyticsWorker:
+    handler: dist/serverless/handlers/analytics.worker.handler
+    timeout: 60
+    events:
+      - sqs:
+          arn: !GetAtt AnalyticsQueue.Arn
+          batchSize: 5
+
+  exportWorker:
+    handler: dist/serverless/handlers/export.worker.handler
+    timeout: 300
+    memorySize: 1024
+    events:
+      - sqs:
+          arn: !GetAtt ExportQueue.Arn
+          batchSize: 5
+
+resources:
+  Resources:
+    EmailQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: email-queue
+        VisibilityTimeout: 360
+        RedrivePolicy:
+          deadLetterTargetArn: !GetAtt EmailDLQ.Arn
+          maxReceiveCount: 3
+
+    EmailDLQ:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: email-dlq
+
+    NotificationQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: notification-queue
+        VisibilityTimeout: 360
+        RedrivePolicy:
+          deadLetterTargetArn: !GetAtt NotificationDLQ.Arn
+          maxReceiveCount: 3
+
+    NotificationDLQ:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: notification-dlq
+
+    AnalyticsQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: analytics-queue
+        VisibilityTimeout: 360
+        RedrivePolicy:
+          deadLetterTargetArn: !GetAtt AnalyticsDLQ.Arn
+          maxReceiveCount: 3
+
+    AnalyticsDLQ:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: analytics-dlq
+
+    ExportQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: export-queue
+        VisibilityTimeout: 1800
+        RedrivePolicy:
+          deadLetterTargetArn: !GetAtt ExportDLQ.Arn
+          maxReceiveCount: 3
+
+    ExportDLQ:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: export-dlq
+
+plugins:
+  - serverless-offline
