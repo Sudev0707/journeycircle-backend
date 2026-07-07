@@ -7,7 +7,7 @@ import { logger } from './lib/logger/index.js';
 
 /** Local development entry — REST API only. WebSocket runs on ws-service (Fargate). */
 async function bootstrap(): Promise<void> {
-  await connectDatabase();
+await connectDatabase();
 
   const app = createApp();
   const httpServer = createServer(app);

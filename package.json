@@ -1,8 +1,8 @@
 {
-  "name": "@journeycircle/backend",
+  "name": "@naviroute/backend",
   "version": "0.1.0",
   "private": true,
-  "description": "JourneyCircle hybrid-serverless backend (Lambda API + Fargate WebSocket)",
+  "description": "naviroute hybrid-serverless backend (Lambda API + Fargate WebSocket)",
   "type": "module",
   "main": "dist/index.js",
   "scripts": {
@@ -18,7 +18,7 @@
     "db:indexes": "tsx scripts/createIndexes.ts",
     "db:seed": "tsx scripts/seed.ts",
     "deploy:api": "serverless deploy",
-    "docker:ws": "docker build -f deploy/fargate/Dockerfile -t journeycircle-ws ."
+    "docker:ws": "docker build -f deploy/fargate/Dockerfile -t naviroute-ws ."
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.840.0",
@@ -67,7 +67,6 @@
     "jest": "^30.4.2",
     "nodemon": "^3.1.14",
     "serverless": "^4.38.1",
-    "serverless-dotenv-plugin": "^6.0.0",
     "serverless-offline": "^14.7.4",
     "supertest": "^7.2.2",
     "ts-jest": "^29.4.11",

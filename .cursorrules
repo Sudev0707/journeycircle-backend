@@ -1,0 +1,109 @@
+# naviroute Backend — Cursor Rules
+
+## Architecture context (read this before generating anything)
+
+- Hybrid-serverless: REST API runs on AWS Lambda + API Gateway. The real-time
+  WebSocket layer (Socket.IO) runs SEPARATELY on AWS ECS Fargate — it must
+  NEVER be implemented inside a Lambda handler, since Lambda cannot hold
+  persistent WebSocket connections.
+- Database: MongoDB Atlas (Mongoose ODM).
+- Cache / ephemeral state: Upstash Redis, accessed via the REST client
+  (@upstash/redis) from Lambda code. The Redis-protocol connection (for
+  Socket.IO's pub/sub adapter) is used ONLY inside the Fargate service, never
+  from Lambda.
+- Background jobs: AWS SQS + Lambda consumers. Do NOT use BullMQ or any queue
+  library that requires a persistent polling worker process.
+- Do not introduce Kubernetes, self-hosted Redis, or a traditional always-on
+  Express server as the primary API host. The only long-running process in
+  this system is the Fargate WebSocket service.
+
+## Core rule: implement ONE thing at a time, never a whole feature or phase in one shot
+
+- When asked to build a feature (e.g. "auth", "trips", "partners"), do NOT
+  generate the model, service, controller, and routes all in the same response.
+- Implement exactly ONE file. Stop. Explain in 2-3 sentences what it does and
+  what the next file should logically be. Wait for explicit confirmation
+  before writing the next file.
+- Never scaffold empty folders/files "for later" as part of an unrelated task.
+  Only create a file when it is immediately being implemented with real logic
+  inside it.
+- If the user's request implies multiple files, respond with a short numbered
+  plan of the files needed and ask which one to start with, rather than
+  generating all of them.
+
+## No stubs, no placeholders, no fake success
+
+- Never write a function that logs success or returns a resolved value without
+  actually performing the real operation. If a real implementation isn't
+  possible yet (e.g. a missing dependency or missing credentials), do not
+  write the function at all — say so explicitly and ask before adding any
+  placeholder.
+- Never comment out a required call (e.g. `// app.use(helmet())`) and continue
+  as if it were active. Either implement it for real now, or clearly state
+  in the response that it is intentionally deferred and why.
+- Never write `void someVariable;` (or equivalent) to silence an unused-import
+  warning when that variable was meant to be used for real logic. If a value
+  is genuinely unused, remove the import instead of discarding it silently.
+- Any deferred work must be flagged explicitly and loudly in the response
+  text, not buried only as an inline code comment that's easy to miss.
+
+## Validation, not decoration
+
+- Environment variable loading must actually fail loudly (throw at boot) when
+  a required secret or connection string is missing or invalid. No silent
+  fallback values for secrets, database URIs, tokens, or API keys — ever, in
+  any environment, including local development.
+- Error-handling middleware must always log the ORIGINAL error's message,
+  stack, and request context (path, method, requestId). A sanitized/generic
+  message is only for what gets sent back to the client — never substitute it
+  into what gets logged, or real failures become undebuggable.
+- Before marking a fix as complete, state explicitly how it was (or should be)
+  verified — a boot log line, a curl command and expected response, etc. — not
+  just "this should work now."
+
+## Keep it simple — avoid premature complexity
+
+- Do not add caching, queues, background workers, or WebSocket logic to a
+  feature until its plain CRUD/REST version already works end-to-end without
+  them.
+- Prefer the simplest correct implementation over a "scalable" abstraction
+  unless explicitly asked for it. No generic factory patterns, no premature
+  interfaces, no configuration knobs for things that only have one real
+  implementation right now.
+- Match new files to the existing project structure (config/, models/,
+  services/, controllers/, api/, infrastructure/). Don't introduce new
+  top-level folders or architectural patterns without asking first.
+- Before installing any new npm package, name it explicitly in the response
+  and flag any known peer-dependency conflicts with what's already in
+  package.json, rather than running the install and letting a conflict
+  surface as an error later.
+
+## Phase discipline — do not skip ahead
+
+Follow this exact order. Do not begin a phase until the previous one has been
+manually run and confirmed working by the user — not just "should work."
+
+1. **Boot & config** — server starts, env validation actually throws on
+   missing secrets, MongoDB connects for real, Redis connects for real,
+   `/health` returns a real status reflecting actual connection state.
+2. **Auth** — User model → register → login → JWT verify middleware → one
+   protected route. Each confirmed working in Postman/curl before the next.
+3. **One domain feature at a time** — trips, then partners, then analytics,
+   then groups. Each fully working end-to-end (model → service → controller
+   → route → manually tested) before starting the next one.
+4. **Real-time (Socket.IO on Fargate)** — only after all REST features work,
+   and only ever as a separate always-on service, never inside Lambda.
+5. **Background jobs, caching, queues** — only after the feature they support
+   already works synchronously without them.
+6. **Deployment** (Lambda packaging, Fargate containerization, CI/CD) — last.
+
+If asked to implement something that skips ahead of this order, point out
+which step is being skipped and ask for explicit confirmation before
+proceeding anyway.
+
+## Session memory aid
+
+At the start of a new chat session, if a `PROGRESS.md` file exists in the
+project root, read it first to determine the current phase/step before
+generating anything. If it doesn't exist, ask whether to create one to track
+completed steps going forward.

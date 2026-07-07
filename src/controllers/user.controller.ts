@@ -1,12 +1,18 @@
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../lib/asyncHandler.js';
+import { NotFoundError } from '../lib/errors/index.js';
 import { sendSuccess } from '../lib/response.js';
+import { User } from '../models/user/User.model.js';
 import { userService } from '../services/user/user.service.js';
 
 const getUserId = (req: Request): string => req.user!.id;
 
 export const getMe = asyncHandler(async (req: Request, res: Response) => {
-  sendSuccess(res, await userService.getProfile(getUserId(req)));
+  const user = await User.findById(getUserId(req));
+  if (!user) {
+    throw new NotFoundError('User not found');
+  }
+  sendSuccess(res, user);
 });
 
 export const updateMe = asyncHandler(async (req: Request, res: Response) => {

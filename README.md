@@ -1,6 +1,6 @@
-# JourneyCircle Backend
+# naviroute Backend
 
-Node.js + Express + TypeScript API for the JourneyCircle. The system uses a **hybrid-serverless** architecture: REST and background workers on AWS Lambda, real-time features on ECS Fargate.
+Node.js + Express + TypeScript API for the naviroute. The system uses a **hybrid-serverless** architecture: REST and background workers on AWS Lambda, real-time features on ECS Fargate.
 
 ## Architecture
 

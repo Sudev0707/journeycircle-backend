@@ -11,14 +11,14 @@ async function bootstrap(): Promise<void> {
 
   const app = express();
   app.get('/health', (_req, res) => {
-    res.json({ success: true, service: 'journeycircle-ws', status: 'ok' });
+    res.json({ success: true, service: 'naviroute-ws', status: 'ok' });
   });
 
   const httpServer = createServer(app);
   await createSocketServer(httpServer);
 
   httpServer.listen(fargateEnv.WS_PORT, () => {
-    logger.info('JourneyCircle WebSocket service listening', {
+    logger.info('naviroute WebSocket service listening', {
       port: fargateEnv.WS_PORT,
       env: fargateEnv.NODE_ENV,
       service: 'fargate-ws',

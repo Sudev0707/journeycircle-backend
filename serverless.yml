@@ -1,4 +1,4 @@
-service: journeycircle-api
+service: naviroute-api
 
 frameworkVersion: '3'
 
